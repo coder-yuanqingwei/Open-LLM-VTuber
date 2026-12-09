@@ -76,3 +76,5 @@ private/
 mcp_servers.json
 
 .vscode/
+# 本机部署备份配置
+conf.yaml.ollama-backup
