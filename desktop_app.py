@@ -8,19 +8,87 @@
 
 import os
 import sys
+import shutil
 import atexit
 import asyncio
 import threading
 import socket
 import webview  # pywebview
 
-# 确保以项目根目录为工作目录（.app 里可能从别处启动）
-ROOT = os.path.dirname(os.path.abspath(__file__))
-os.chdir(ROOT)
-sys.path.insert(0, ROOT)
 
-os.environ.setdefault("HF_HOME", os.path.join(ROOT, "models"))
-os.environ.setdefault("MODELSCOPE_CACHE", os.path.join(ROOT, "models"))
+def _is_bundled() -> bool:
+    """是否运行在 py2app 独立包里（Resources 只读）。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.basename(here) == "Resources" and os.path.basename(
+        os.path.dirname(here)
+    ) == "Contents":
+        return True
+    return bool(getattr(sys, "frozen", False))
+
+
+def _resolve_root() -> str:
+    """代码/资源所在目录（独立包为 Contents/Resources，源码运行为项目根）。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if _is_bundled():
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        resources = os.path.abspath(os.path.join(exe_dir, "..", "Resources"))
+        if os.path.isdir(resources):
+            return resources
+    return here
+
+
+ROOT = _resolve_root()
+sys.path.insert(0, ROOT)  # 保证能 import src 等包
+
+# 需软链进可写目录的只读资源（体积大 / 纯读取）
+_LINK_RESOURCES = [
+    "frontend", "live2d-models", "backgrounds", "characters",
+    "avatars", "prompts", "assets", "web_tool", "config_templates",
+    "models", "model_dict.json", "upgrade_codes", "pyproject.toml",
+]
+# 需可写、首次启动从 Resources 复制出来的文件
+_COPY_RESOURCES = ["conf.yaml", "conf.yaml.default"]
+
+
+def _prepare_writable_workdir() -> str:
+    """
+    独立包装进 /Applications 后 Resources 只读，而后端要写 cache/、chat_history/，
+    还可能改 conf.yaml。这里把工作目录迁到 ~/Library/Application Support/大肥鱼：
+    只读资源用软链指回 Resources，可写文件首次复制出来，代码里的相对路径照常工作。
+    """
+    if not _is_bundled():
+        return ROOT  # 源码 / .venv 启动器运行，项目目录本身可写
+
+    workdir = os.path.expanduser("~/Library/Application Support/大肥鱼")
+    os.makedirs(workdir, exist_ok=True)
+
+    for name in _LINK_RESOURCES:
+        src = os.path.join(ROOT, name)
+        dst = os.path.join(workdir, name)
+        if not os.path.exists(src) or os.path.islink(dst) or os.path.exists(dst):
+            continue
+        try:
+            os.symlink(src, dst)
+        except Exception:
+            pass
+
+    for name in _COPY_RESOURCES:
+        src = os.path.join(ROOT, name)
+        dst = os.path.join(workdir, name)
+        if os.path.exists(src) and not os.path.exists(dst):
+            try:
+                shutil.copy2(src, dst)
+            except Exception:
+                pass
+
+    return workdir
+
+
+WORKDIR = _prepare_writable_workdir()
+os.chdir(WORKDIR)
+
+os.environ.setdefault("HF_HOME", os.path.join(WORKDIR, "models"))
+os.environ.setdefault("MODELSCOPE_CACHE", os.path.join(WORKDIR, "models"))
 
 from pathlib import Path  # noqa: E402
 

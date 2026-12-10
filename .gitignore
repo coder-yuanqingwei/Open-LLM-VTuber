@@ -86,3 +86,8 @@ certs/
 大肥鱼.app/
 appicon/
 *.icns
+
+# --- Mac 独立桌面版构建产物 ---
+build/
+dist/
+大肥鱼-启动器.app/
