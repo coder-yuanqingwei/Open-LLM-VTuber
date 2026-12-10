@@ -78,3 +78,6 @@ mcp_servers.json
 .vscode/
 # 本机部署备份配置
 conf.yaml.ollama-backup
+
+# 自签证书（含私钥，不入库）
+certs/
