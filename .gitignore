@@ -81,3 +81,8 @@ conf.yaml.ollama-backup
 
 # 自签证书（含私钥，不入库）
 certs/
+
+# --- Mac 桌面版本地产物 ---
+大肥鱼.app/
+appicon/
+*.icns
