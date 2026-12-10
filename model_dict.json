@@ -51,5 +51,25 @@
         "": 0
       }
     }
+  },
+  {
+    "name": "dafeiyu",
+    "description": "大肥鱼 DeepSeek-chan（原画/拆分:神宫凉子，建模:霓虹猫_NeonNeko，作者免费开放二创）",
+    "url": "/live2d-models/dafeiyu/model/c_0120.model3.json",
+    "kScale": 0.5,
+    "initialXshift": 0,
+    "initialYshift": 0,
+    "kXOffset": 1150,
+    "idleMotionGroupName": "Idling",
+    "emotionMap": {
+      "neutral": 9,
+      "anger": 2,
+      "disgust": 10,
+      "fear": 12,
+      "joy": 7,
+      "smirk": 13,
+      "sadness": 8,
+      "surprise": 43
+    }
   }
 ]
